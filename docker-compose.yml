@@ -1,0 +1,26 @@
+services:
+  jwxt-web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SCHOOL_NAME: ${NEXT_PUBLIC_SCHOOL_NAME:-}
+        NEXT_PUBLIC_SCHOOL_SHORT_NAME: ${NEXT_PUBLIC_SCHOOL_SHORT_NAME:-}
+        NEXT_PUBLIC_AVAILABLE_TERMS: ${NEXT_PUBLIC_AVAILABLE_TERMS:-}
+        NEXT_PUBLIC_DEFAULT_TERM: ${NEXT_PUBLIC_DEFAULT_TERM:-}
+        NEXT_PUBLIC_TERM_ANCHORS: ${NEXT_PUBLIC_TERM_ANCHORS:-}
+        NEXT_PUBLIC_PERIOD_SCHEDULE: ${NEXT_PUBLIC_PERIOD_SCHEDULE:-}
+    container_name: jwxt-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3100:3000"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - DATA_DIR=/app/data
+      # 必填：所在学校强智教务系统根域名（不含 /jsxsd）
+      - JWXT_ORIGIN=${JWXT_ORIGIN:-}
+      # 部署在 HTTPS 反向代理后请设置为 true
+      - COOKIE_SECURE=${COOKIE_SECURE:-false}
+      # 可选：不填写时会自动生成并持久化到 /app/data/.jwt_secret
+      - JWT_SECRET=${JWT_SECRET:-}
+    volumes:
+      - ./data:/app/data
