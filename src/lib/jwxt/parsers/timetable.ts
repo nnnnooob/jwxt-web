@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio';
 import type { TimetableEntry } from '@/lib/types';
+import { dedupeTimetableEntries } from '@/lib/week';
 
 /**
  * Expands week expressions like "1-16(周)", "1-8,10-16(单周)", "2-14(双周)", "17(周)[01-02-03节]".
@@ -145,5 +146,5 @@ export function parseTimetable(html: string): TimetableEntry[] {
     });
   });
 
-  return entries;
+  return dedupeTimetableEntries(entries);
 }

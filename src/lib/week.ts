@@ -156,17 +156,46 @@ export function cleanWeeksLabel(weeksText: string): string {
 }
 
 /**
+ * Deduplicates timetable entries (e.g. multi-slot courses duplicated across rows).
+ * Preserves first-seen order.
+ */
+export function dedupeTimetableEntries(
+  entries: TimetableEntry[]
+): TimetableEntry[] {
+  const seen = new Set<string>();
+  const result: TimetableEntry[] = [];
+  for (const e of entries) {
+    const p = getNormalizedPeriod(e);
+    const key = [
+      (e.courseName || '').trim(),
+      e.dayOfWeek,
+      p.start,
+      p.end,
+      cleanWeeksLabel(e.weeksText),
+      (e.room || '').trim(),
+      (e.teacher || '').trim(),
+    ].join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(e);
+  }
+  return result;
+}
+
+/**
  * Strictly filters timetable entries to a specific teaching week.
  */
 export function filterTimetableByWeek(
   entries: TimetableEntry[],
   week: number
 ): TimetableEntry[] {
-  return entries.filter((entry) => {
-    const effectiveWeeks =
-      entry.weeks && entry.weeks.length > 0
-        ? entry.weeks
-        : parseWeeksFromText(entry.weeksText);
-    return effectiveWeeks.includes(week);
-  });
+  return dedupeTimetableEntries(
+    entries.filter((entry) => {
+      const effectiveWeeks =
+        entry.weeks && entry.weeks.length > 0
+          ? entry.weeks
+          : parseWeeksFromText(entry.weeksText);
+      return effectiveWeeks.includes(week);
+    })
+  );
 }

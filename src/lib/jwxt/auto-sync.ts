@@ -6,7 +6,11 @@ import { parseTimetable } from './parsers/timetable';
 import { emptyCurriculum, parseCurriculum } from './parsers/curriculum';
 import { isPassingScore, parseGrades } from './parsers/grades';
 import { readUserSnapshot, saveUserSnapshot } from '@/lib/storage';
-import { filterTimetableByWeek, getWeekForDate } from '@/lib/week';
+import {
+  dedupeTimetableEntries,
+  filterTimetableByWeek,
+  getWeekForDate,
+} from '@/lib/week';
 import {
   AUTO_SYNC_INTERVAL_SEC,
   DEFAULT_TERM,
@@ -121,16 +125,25 @@ export function normalizeSnapshot(
   const legacyTimetable = Array.isArray(raw.timetable) ? raw.timetable : [];
   const legacyEnrollments = Array.isArray(raw.enrollments) ? raw.enrollments : [];
 
-  const timetablesByTerm: Record<string, typeof legacyTimetable> = {
-    ...(raw.timetablesByTerm || {}),
-  };
+  const timetablesByTerm: Record<string, typeof legacyTimetable> = {};
+  for (const [k, v] of Object.entries(raw.timetablesByTerm || {})) {
+    timetablesByTerm[k] = Array.isArray(v) ? dedupeTimetableEntries(v) : [];
+  }
   if (!timetablesByTerm[term] && legacyTimetable.length > 0) {
-    timetablesByTerm[term] = legacyTimetable;
+    timetablesByTerm[term] = dedupeTimetableEntries(legacyTimetable);
   }
 
-  const weeklyTimetablesByTerm: Record<string, Record<string, TimetableEntry[]>> = {
-    ...(raw.weeklyTimetablesByTerm || {}),
-  };
+  const weeklyTimetablesByTerm: Record<string, Record<string, TimetableEntry[]>> = {};
+  for (const [tKey, weeksMap] of Object.entries(raw.weeklyTimetablesByTerm || {})) {
+    weeklyTimetablesByTerm[tKey] = {};
+    if (weeksMap && typeof weeksMap === 'object') {
+      for (const [wKey, entries] of Object.entries(weeksMap)) {
+        weeklyTimetablesByTerm[tKey][wKey] = Array.isArray(entries)
+          ? dedupeTimetableEntries(entries)
+          : [];
+      }
+    }
+  }
 
   const enrollmentsByTerm: Record<string, typeof legacyEnrollments> = {
     ...(raw.enrollmentsByTerm || {}),
@@ -158,7 +171,7 @@ export function normalizeSnapshot(
     timetablesByTerm,
     weeklyTimetablesByTerm,
     enrollmentsByTerm,
-    timetable: timetablesByTerm[term] || legacyTimetable,
+    timetable: timetablesByTerm[term] || dedupeTimetableEntries(legacyTimetable),
     enrollments: enrollmentsByTerm[term] || legacyEnrollments,
     moduleResults: raw.moduleResults,
   };
